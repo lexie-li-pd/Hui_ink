@@ -1,0 +1,5 @@
+# Local dev / editor config (machine-specific)
+.claude/
+
+# macOS
+.DS_Store

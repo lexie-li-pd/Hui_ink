@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>松烟墨 · 徽墨製作工藝</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        /* ── 宣紙 · Ink palette ─────────────────────────────── */
+        :root {
+            --paper:      #e9e0cb;  /* 宣纸 beige ground   */
+            --ink:        #20292b;  /* 焦墨 burnt ink      */
+            --ink-soft:   rgba(32, 41, 43, 0.78);
+            --ink-mid:    rgba(46, 58, 58, 0.58);
+            --ink-faint:  rgba(64, 72, 68, 0.40);
+            --sepia:      rgba(120, 92, 50, 0.72); /* 描金 bronze accent */
+            --sepia-soft: rgba(120, 92, 50, 0.42);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--paper);
+            overflow: hidden;
+            cursor: default;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+        }
+
+        /* 宣紙 rice-paper grain + soft vignette of fiber */
+        #grain {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            opacity: 0.55;
+            mix-blend-mode: multiply;
+            background-image:
+                radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 55%, rgba(120,100,60,0.10) 100%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.18  0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* ── Title ───────────────────────────────────────── */
+        #title {
+            position: fixed;
+            top: 38px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            pointer-events: none;
+            transition: opacity 1.2s ease;
+        }
+        #title .main {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 17px;
+            font-weight: 400;
+            color: var(--ink-soft);
+            letter-spacing: 0.45em;
+        }
+        #title .sub {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 11px;
+            color: var(--sepia);
+            letter-spacing: 0.22em;
+            margin-top: 5px;
+        }
+
+        /* ── Step Labels ─────────────────────────────────── */
+        #labels-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .step-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: auto;
+            cursor: pointer;
+            transition: opacity 1.4s ease;
+        }
+        .step-label .lnum {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 10px;
+            color: var(--sepia-soft);
+            letter-spacing: 0.18em;
+            margin-bottom: 4px;
+        }
+        .step-label .lzh {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--ink-soft);
+            letter-spacing: 0.1em;
+            margin-bottom: 3px;
+            transition: color 0.3s ease;
+        }
+        .step-label .len {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 10px;
+            color: var(--ink-faint);
+            letter-spacing: 0.12em;
+            transition: color 0.3s ease;
+        }
+        .step-label:hover .lzh { color: var(--ink); }
+        .step-label:hover .len { color: var(--sepia); }
+        .step-label.active .lzh { color: var(--ink); }
+        .step-label.active .len { color: var(--sepia); }
+        .step-label.active .lnum { color: var(--sepia); }
+        .step-label.active::after {
+            content: '';
+            display: block;
+            width: 16px; height: 1px;
+            margin: 7px auto 0;
+            background: var(--sepia);
+        }
+
+        /* ── Begin Button ────────────────────────────────── */
+        #begin-btn {
+            position: fixed;
+            bottom: 44px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(233, 224, 203, 0.4);
+            border: 1px solid var(--ink-faint);
+            color: var(--ink-soft);
+            padding: 11px 34px;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 12px;
+            font-weight: 400;
+            letter-spacing: 0.35em;
+            cursor: pointer;
+            transition: all 0.5s ease;
+            z-index: 6;
+        }
+        #begin-btn:hover {
+            border-color: var(--ink-soft);
+            color: var(--ink);
+            background: rgba(233, 224, 203, 0.85);
+        }
+
+        /* ── Linear View ─────────────────────────────────── */
+        #linear-view {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none; /* never blocks the orbiting labels */
+            transition: opacity 1.0s ease;
+            z-index: 4;
+        }
+        #linear-view.active { opacity: 1; }
+
+        .step-panel {
+            text-align: center;
+            max-width: 480px;
+            padding: 0 48px;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+        #linear-view.active .step-panel { pointer-events: auto; }
+        .step-panel .scount {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 11px;
+            color: var(--sepia);
+            letter-spacing: 0.3em;
+            margin-bottom: 30px;
+        }
+        .step-panel .sbig {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 80px;
+            font-weight: 400;
+            color: rgba(32, 41, 43, 0.10);
+            line-height: 1;
+            margin-bottom: 14px;
+            letter-spacing: -0.02em;
+        }
+        .step-panel .szh {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 34px;
+            font-weight: 400;
+            color: var(--ink);
+            letter-spacing: 0.22em;
+            margin-bottom: 10px;
+        }
+        .step-panel .sen {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 17px;
+            color: var(--sepia);
+            letter-spacing: 0.18em;
+            margin-bottom: 36px;
+        }
+        .step-panel .sdesc {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 15.5px;
+            line-height: 2.0;
+            color: var(--ink-mid);
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Navigation ──────────────────────────────────── */
+        .snav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            margin-top: 44px;
+        }
+        .nbtn {
+            background: none;
+            border: 1px solid var(--ink-faint);
+            color: var(--ink-soft);
+            padding: 9px 22px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 13px;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .nbtn:hover:not(:disabled) {
+            border-color: var(--ink-soft);
+            color: var(--ink);
+        }
+        .nbtn:disabled { opacity: 0.22; cursor: default; }
+
+        .sdots { display: flex; gap: 7px; align-items: center; }
+        .dot {
+            width: 3px; height: 3px;
+            border-radius: 50%;
+            background: var(--ink-faint);
+            transition: background 0.35s ease, transform 0.35s ease;
+        }
+        .dot.active { background: var(--sepia); transform: scale(1.4); }
+
+        /* ── Return Button ───────────────────────────────── */
+        #return-btn {
+            position: fixed;
+            top: 36px;
+            right: 44px;
+            background: none;
+            border: 1px solid var(--ink-faint);
+            color: var(--ink-soft);
+            padding: 7px 18px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 11px;
+            letter-spacing: 0.18em;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s ease;
+            z-index: 6;
+        }
+        #return-btn.active { opacity: 1; pointer-events: auto; }
+        #return-btn:hover {
+            border-color: var(--ink-soft);
+            color: var(--ink);
+        }
+        /* ── Style tabs (bottom) ─────────────────────────── */
+        #style-tabs {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            border: 1px solid var(--ink-faint);
+            border-radius: 2px;
+            overflow: hidden;
+            z-index: 6;
+            background: rgba(233, 224, 203, 0.45);
+            backdrop-filter: blur(2px);
+        }
+        .style-tab {
+            background: none;
+            border: none;
+            padding: 9px 20px;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.18em;
+            color: var(--ink-mid);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        .style-tab + .style-tab { border-left: 1px solid var(--ink-faint); }
+        .style-tab:hover { color: var(--ink); }
+        .style-tab.active { background: rgba(32, 41, 43, 0.10); color: var(--ink); }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div id="grain"></div>
+
+<div id="labels-overlay"></div>
+
+<div id="style-tabs">
+    <button class="style-tab active" data-style="ink" onclick="setStyle('ink')">水墨 · Ink Wash</button>
+    <button class="style-tab" data-style="gongbi" onclick="setStyle('gongbi')">工筆 · Gongbi</button>
+</div>
+
+<div id="linear-view">
+    <div class="step-panel" id="step-panel">
+        <div class="scount" id="scount"></div>
+        <div class="sbig"   id="sbig"></div>
+        <div class="szh"    id="szh"></div>
+        <div class="sen"    id="sen"></div>
+        <div class="sdesc"  id="sdesc"></div>
+        <div class="snav">
+            <button class="nbtn" id="prev-btn" onclick="navigateStep(-1)">← 前</button>
+            <div class="sdots" id="sdots"></div>
+            <button class="nbtn" id="next-btn" onclick="navigateStep(1)">後 →</button>
+        </div>
+    </div>
+</div>
+
+<button id="return-btn" onclick="returnToTree()">← 返 回</button>
+
+<script>
+// ─── Step Data ──────────────────────────────────────────────────────────────
+const STEPS = [
+    { num:'一', zh:'採松取煙', en:'Harvest Pine Soot',
+      desc:'Pine wood is burned in sealed kilns, the smoke guided through narrow channels. The soot that clings to the walls — dense, weightless, absolute black — is the soul of the ink.' },
+    { num:'二', zh:'篩煙', en:'Sift the Soot',
+      desc:'Raw soot is passed through silk screens of varying fineness. What falls through first is coarse. What remains longest is finest — and most precious. Grade determines everything.' },
+    { num:'三', zh:'配料加香', en:'Add Spices & Minerals',
+      desc:'Fragrant herbs, musk, powdered pearl, and gold dust are measured and blended with the soot. Each inkmaker keeps their own proportions. Many of these formulas are now lost.' },
+    { num:'四', zh:'和膠', en:'Blend with Glue',
+      desc:'Heated animal hide glue is worked slowly into the soot until a smooth dark paste forms. The balance of soot and glue determines the ink\'s depth, flow, and lasting sheen.' },
+    { num:'五', zh:'杵搗', en:'Pound & Knead',
+      desc:'The paste is pounded thousands of times. Ancient masters spoke of 萬杵 — ten thousand strikes — each one refining the mixture, driving out air, building a perfect density.' },
+    { num:'六', zh:'成型入模', en:'Press into Mold',
+      desc:'The kneaded mass is pressed firmly into carved wooden molds. Shape, proportion, and surface pattern are all fixed in this moment. The ink begins to take on an identity.' },
+    { num:'七', zh:'陰乾', en:'Shade Dry',
+      desc:'The molded sticks are set in cool, shaded air to dry slowly — weeks, sometimes months. Patience is not optional. Rushing the drying cracks the surface and ruins the stick.' },
+    { num:'八', zh:'銼邊打磨', en:'Polish',
+      desc:'Rough edges are filed away. The surface is rubbed and polished until it carries a quiet dark sheen — like still water at night, like the face of a sealed lacquer box.' },
+    { num:'九', zh:'描金裝飾', en:'Gold Decoration',
+      desc:'Gold leaf and pigment are applied by hand. Landscapes, poems, dragons, plum blossoms are carved or painted onto the stick — the final act of giving the ink its identity.' },
+];
+const CNUMS = ['一／九','二／九','三／九','四／九','五／九','六／九','七／九','八／九','九／九'];
+
+let appState = 'idle'; // 'idle' | 'dissolving' | 'linear'
+let currentStep = 0;
+
+// ─── p5.js Sketch ───────────────────────────────────────────────────────────
+const sketch = (p) => {
+
+    // Tall slender pine, ink-wash minimalism: flat needle-pads on a long
+    // brush-textured trunk. Design coords: center (0,0); negative y = up.
+    // AIVO pine: full rounded umbrella canopies cascading top-right → lower-left
+    // on a thick leaning trunk. Design coords: center (0,0); negative y = up.
+    const CLOUDS = [
+        { cx: 118, cy:-256, rx:132, ry:74, seed:1.0, dens:1.18, crown:true }, // top-right (highest)
+        { cx: -64, cy:-178, rx:122, ry:62, seed:2.3, dens:1.12 },             // upper-left
+        { cx: 134, cy:-116, rx:118, ry:60, seed:3.7, dens:1.08 },             // right-mid
+        { cx:-176, cy: -44, rx:140, ry:66, seed:4.1, dens:1.16 },             // far-left (arching limb)
+        { cx:  26, cy:  16, rx:112, ry:56, seed:5.5, dens:1.04 },             // lower-center
+        { cx: 150, cy:  74, rx: 90, ry:46, seed:6.2, dens:0.92 },             // lower-right
+    ];
+    const TRUNK_TOP = -150, TRUNK_BOT = 300;
+
+    // Foliage: soft muted fresh green — deep pine (#4C6E48) → light jade (#9CBE76)
+    function foliageColor(t) {
+        t = Math.max(0, Math.min(1, t));
+        return { r: 76 + 80 * t, g: 110 + 80 * t, b: 72 + 46 * t };
+    }
+    // Bark/branches/twigs: dry ink — burnt (#221E1A) → warm grey (#544B40)
+    function barkColor(t) {
+        t = Math.max(0, Math.min(1, t));
+        return { r: 34 + 50 * t, g: 30 + 45 * t, b: 26 + 38 * t };
+    }
+
+    let parts = [];
+    let smoke = [];
+    let renderStyle = 'ink';   // 'ink' = 水墨 soft dabs | 'gongbi' = 工筆 fine line
+    let dissolveProgress = 0;
+    let cx, cy, treeScale;
+    let tick = 0;
+
+    // ── wheel (volvelle) state ────────────────────────────────────────────
+    let baseAngles = [], labelEls = [], labelR = 0;
+    let wheelAngle = 0, wheelTarget = 0, wheelMode = false;
+    let dragging = false, lastPointerAng = 0;
+    const FOCUS = -Math.PI / 2;                 // active step sits at the top
+    const STEP_A = (Math.PI * 2) / 9;
+    const WHEEL_SPEED = STEP_A / 9;             // base angular speed (one step ≈ 9 frames)
+    let wheelMoveDist = STEP_A;                  // distance of the current move (for pacing)
+    function normAng(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+    // set a new target and remember how far this move is (drives the pacing)
+    function setWheelTarget(t) { wheelMoveDist = Math.max(STEP_A, Math.abs(t - wheelAngle)); wheelTarget = t; }
+
+    // ── math helpers ──────────────────────────────────────────────────────
+    function smoothstep(e0, e1, x) {
+        let t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+    }
+    function trunkX(y) {
+        // thick trunk leaning to the right toward the base, with a soft bend
+        const u = (y - TRUNK_TOP) / (TRUNK_BOT - TRUNK_TOP);
+        return 18 + 30 * u + 14 * Math.sin(u * Math.PI * 0.9);
+    }
+    function trunkW(y) {
+        const u = (y - TRUNK_TOP) / (TRUNK_BOT - TRUNK_TOP);
+        return 11 + 36 * u; // bold base, tapering up
+    }
+
+    function toScreen(pt) {
+        pt.homeX = cx + pt.hx * treeScale;
+        pt.homeY = cy + pt.hy * treeScale;
+    }
+
+    // col = {r,g,b}; ang/len describe the brushstroke dab (direction + half-length).
+    function pushParticle(hx, hy, col, alpha, sz, ang, len) {
+        const pt = {
+            hx, hy,
+            homeX: 0, homeY: 0,
+            x: 0, y: 0, vx: 0, vy: 0,
+            sz,
+            r: col.r, g: col.g, b: col.b,
+            a: alpha,
+            ang: ang, len: len,
+            leaf: col.g - col.r > 15,                       // foliage vs wood
+            gold: p.noise(hx * 0.02 + 50, hy * 0.02) > 0.60, // clustered gold patches (gongbi)
+            driftA: p.random(1.2, 4.5),
+            driftS: p.random(0.4, 1.3),
+            driftP: p.random(0, p.TWO_PI),
+            // dissolve
+            dDelay: 0, dvx: 0, dvy: 0, da: 0,
+        };
+        toScreen(pt);
+        pt.x = pt.homeX; pt.y = pt.homeY;
+        parts.push(pt);
+    }
+
+    // ── foliage pad ───────────────────────────────────────────────────────
+    // Thin needle-plate: horizontal brush-dabs riding a domed top edge, fading
+    // into airy space beneath (留白). Foliage is a green gradient, lighter on top.
+    function addCloud(cl) {
+        const area = cl.rx * cl.ry;
+        const count = Math.floor(cl.dens * area * (cl.crown ? 0.18 : 0.20));
+        for (let i = 0; i < count; i++) {
+            let u = p.random(-1, 1);
+            // rounder, smoother boundary (soft cloud silhouette)
+            const lump = 0.90 + 0.24 * p.noise(cl.seed + u * 2.0, cl.seed * 0.7);
+            const uu = u * lump;
+            if (Math.abs(uu) >= 1) continue;
+
+            const domeTop = -cl.ry * Math.sqrt(1 - uu * uu);
+            // full umbrella body — dense, rounded, slightly flat-bottomed
+            const thick = cl.ry * (cl.crown ? (1.18 + 0.5 * (1 - Math.abs(uu)))
+                                            : (0.92 + 0.6 * (1 - Math.abs(uu))));
+            const depth = Math.pow(p.random(), 1.12);            // 0 top → 1 bottom
+            const off = depth * thick;
+
+            const px = cl.cx + uu * cl.rx;
+            const py = cl.cy + domeTop + off;
+
+            // soft edges; moderate underside fade so radiating branches still read
+            const edge = (1 - smoothstep(0.84, 1.04, Math.abs(uu)))
+                         * (1 - smoothstep(0.58, 1.06, depth));
+            if (edge < 0.05) continue;
+
+            // soft fresh green, lighter sunlit crown sinking to deeper green below
+            let tt = (cl.crown ? 0.80 : 0.72) - depth * 0.38
+                     + 0.15 * p.noise(px * 0.012 + cl.seed, py * 0.012);
+            const col = foliageColor(tt + p.random(-0.05, 0.05));
+            const alpha = p.random(85, 150) * edge;              // fewer dots → a touch stronger
+            const sz = p.random(1.0, 2.0);                       // larger soft fur fills the gaps
+            // upward needle dabs — kept SHORT on top (smooth silhouette),
+            // a little longer toward the wispy underside
+            const ang = -p.HALF_PI + uu * 0.45 + p.random(-0.18, 0.18);
+            const len = p.random(1.0, 2.6) * (0.4 + 0.75 * depth);
+            pushParticle(px, py, col, alpha, sz, ang, len);
+        }
+        addNeedleFringe(cl);
+    }
+
+    // ── radiating twig-filaments (the signature ink-wash detail) ──────────
+    // Fine dark lines fan out from the branch base across and beyond the
+    // canopy, like the delicate needle-branches in the reference painting.
+    function addTwigs(cl) {
+        const sign = Math.sign(cl.cx) || 1;
+        const ox = cl.cx - sign * cl.rx * 0.52;   // origin: inner-lower edge
+        const oy = cl.cy + cl.ry * 0.40;
+        const fans = cl.crown ? 26 : Math.max(14, Math.floor(cl.rx / 4.5));
+        for (let k = 0; k < fans; k++) {
+            const u = p.map(k, 0, fans - 1, -1, 1) + p.random(-0.04, 0.04);
+            const overshoot = 1.05 + p.random(0, 0.24);           // reach past the green fringe
+            const tx = cl.cx + u * cl.rx * overshoot;
+            // reach high up into the canopy so branches fan through the green
+            const ty = cl.cy - cl.ry * Math.sqrt(Math.max(0, 1 - u * u)) * 0.78 + p.random(-6, 8);
+            const cxp = (ox + tx) / 2 + p.random(-14, 14);
+            const cyp = (oy + ty) / 2 - p.random(8, 26);          // arch upward
+            const segs = Math.max(5, Math.floor(Math.hypot(tx - ox, ty - oy) * 0.55));
+            let prevx = ox, prevy = oy;
+            for (let s = 1; s <= segs; s++) {
+                const f = s / segs;
+                const qx = (1 - f) * (1 - f) * ox + 2 * (1 - f) * f * cxp + f * f * tx;
+                const qy = (1 - f) * (1 - f) * oy + 2 * (1 - f) * f * cyp + f * f * ty;
+                const col = barkColor(p.random(0.0, 0.26));
+                // darker/denser toward the base, fine and faint at the tips
+                const alpha = p.random(80, 160) * (1 - f * 0.45);
+                const ang = Math.atan2(qy - prevy, qx - prevx);
+                pushParticle(qx, qy, col, alpha, p.random(0.5, 1.05), ang, p.random(1.8, 4.0));
+                prevx = qx; prevy = qy;
+            }
+        }
+    }
+
+    // faint hanging needle wisps under a pad
+    function addNeedleFringe(cl) {
+        const tufts = cl.crown ? 5 : Math.max(2, Math.floor(cl.rx / 24));
+        for (let k = 0; k < tufts; k++) {
+            const u = p.random(-0.82, 0.82);
+            const bx = cl.cx + u * cl.rx;
+            const by = cl.cy + cl.ry * 0.10;
+            const len = p.random(9, 24);
+            const dots = Math.floor(len * 0.5);
+            for (let j = 0; j < dots; j++) {
+                const f = j / dots;
+                const px = bx + p.random(-2.5, 2.5) + Math.sin(j * 0.9) * 1.2;
+                const py = by + f * len;
+                const col = foliageColor(0.45 - f * 0.25 + p.random(-0.05, 0.05));
+                const alpha = p.random(35, 95) * (1 - f * 0.7);
+                pushParticle(px, py, col, alpha, p.random(0.7, 1.4), p.HALF_PI, p.random(2, 4));
+            }
+        }
+    }
+
+    // ── trunk (long brush-textured spine, dry-ink 飞白) ───────────────────
+    function addTrunk() {
+        const count = 760;
+        for (let i = 0; i < count; i++) {
+            const yy = p.random(TRUNK_TOP + 6, TRUNK_BOT);
+            const xc = trunkX(yy);
+            const w = trunkW(yy);
+            const off = p.random(-1, 1);
+            const xx = xc + off * w * 0.5;
+            // dry-brush texture: thin out streaks toward the edges (飞白)
+            const grain = p.noise(xx * 0.05, yy * 0.04);
+            if (Math.abs(off) > 0.6 && grain < 0.4) continue;
+            const tt = (off > 0 ? 0.02 : 0.22) + p.random(0, 0.16) * grain;
+            const col = barkColor(tt);
+            const alpha = p.random(160, 225);
+            const sz = p.random(1.1, 2.9);
+            // vertical brush strokes following the trunk's curve
+            const slope = trunkX(yy + 4) - trunkX(yy - 4);
+            const ang = Math.atan2(8, slope);
+            const len = p.random(3, 9);
+            pushParticle(xx, yy, col, alpha, sz, ang, len);
+        }
+    }
+
+    // ── branch (trunk → outer leaf tip, scattered like the trunk: 飞白) ────
+    function addBranch(cl) {
+        const sign = Math.sign(cl.cx) || 1;
+        // origin sits on the trunk; clamp to the trunk top so the apex crown
+        // (which sits above the trunk top) still gets a connecting branch
+        const oy = Math.max(cl.cy + cl.ry * 0.18, TRUNK_TOP + 4);
+        const x0 = trunkX(oy);
+        const y0 = oy;
+        const x1 = cl.cx + sign * cl.rx * 0.92;   // reach the left/right end of the leaves
+        const y1 = cl.cy - cl.ry * 0.06;          // ends up in the leaf mass
+        const d = Math.hypot(x1 - x0, y1 - y0);
+        const baseAng = Math.atan2(y1 - y0, x1 - x0);
+        const nx = -Math.sin(baseAng), ny = Math.cos(baseAng); // perpendicular to branch
+        const count = Math.floor(d * 1.6);
+        for (let i = 0; i < count; i++) {
+            const f = p.random();                  // random position along the branch
+            const hw = p.lerp(2.6, 0.7, f);        // half-width taper (thinner than trunk)
+            const sag = Math.sin(f * Math.PI) * 5; // soft droop in the middle
+            const mx = p.lerp(x0, x1, f);
+            const my = p.lerp(y0, y1, f) + sag;
+            const off = p.random(-1, 1);
+            // dry-brush thinning at the edges, same trick as the trunk
+            const grain = p.noise(mx * 0.06, my * 0.05);
+            if (Math.abs(off) > 0.6 && grain < 0.4) continue;
+            const px = mx + off * hw * nx;
+            const py = my + off * hw * ny;
+            const tt = (off > 0 ? 0.02 : 0.18) + p.random(0, 0.16) * grain;
+            const col = barkColor(tt);
+            const alpha = p.random(150, 215);
+            const sz = p.random(1.0, 2.0);         // trunk-like dab size
+            const ang = baseAng + p.random(-0.12, 0.12);
+            const len = p.random(3, 7);            // trunk-like stroke length
+            pushParticle(px, py, col, alpha, sz, ang, len);
+        }
+    }
+
+    function buildTree() {
+        parts = [];
+        // structure first (drawn beneath), foliage last (drawn on top)
+        addTrunk();
+        for (let i = 0; i < CLOUDS.length; i++) addBranch(CLOUDS[i]); // incl. apex crown
+        for (const cl of CLOUDS) addCloud(cl);
+    }
+
+    // ── smoke / rising soot ───────────────────────────────────────────────
+    function newSmoke(spread) {
+        const ox = p.random(-34, 34) * treeScale;
+        const oy = (spread ? p.random(-320, -250) : -312) * treeScale;
+        return {
+            x: cx + ox, y: cy + oy,
+            vx: p.random(-0.13, 0.13),
+            vy: p.random(-0.42, -0.16),
+            drift: p.random(-0.0014, 0.0014),
+            sz: p.random(1.5, 4.4),
+            maxA: p.random(10, 30),
+            a: 0, life: 0, maxLife: p.random(170, 320),
+        };
+    }
+    function initSmoke() {
+        smoke = [];
+        for (let i = 0; i < 100; i++) smoke.push(newSmoke(true));
+    }
+    function updateSmoke() {
+        for (let i = 0; i < smoke.length; i++) {
+            const s = smoke[i];
+            s.life++;
+            s.x += s.vx + Math.sin(tick * 0.018 + i * 0.4) * 0.07;
+            s.y += s.vy;
+            s.vx += s.drift;
+            const f = s.life / s.maxLife;
+            s.a = f < 0.2 ? s.maxA * (f / 0.2) : s.maxA * (1 - (f - 0.2) / 0.8);
+            if (s.life >= s.maxLife || s.y < -60) smoke[i] = newSmoke(false);
+        }
+    }
+    function drawSmoke() {
+        p.noStroke();
+        for (const s of smoke) {
+            if (s.a <= 0) continue;
+            p.fill(70, 78, 78, s.a); // pale ink wisp rising into the paper
+            p.ellipse(s.x, s.y, s.sz, s.sz);
+        }
+    }
+
+    // ── particle physics (idle): drift + mouse scatter + spring home ──────
+    function updateParticles() {
+        const t = tick * 0.01;
+        for (const pt of parts) {
+            // gentle breathing drift only — like mist stirring in the canopy
+            const tx = pt.homeX + Math.sin(t * pt.driftS + pt.driftP) * pt.driftA;
+            const ty = pt.homeY + Math.cos(t * pt.driftS * 0.8 + pt.driftP) * pt.driftA * 0.7
+                       - Math.sin(t * 0.5 + pt.driftP) * pt.driftA * 0.4;
+            const ax = (tx - pt.x) * 0.05;
+            const ay = (ty - pt.y) * 0.05;
+            pt.vx = (pt.vx + ax) * 0.86;
+            pt.vy = (pt.vy + ay) * 0.86;
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+        }
+    }
+
+    // 工筆 brown line-art palette (from the reference illustration)
+    const GONGBI_INK = { r: 74, g: 58, b: 44 };   // dark brown ink
+    const GONGBI_GOLD = { r: 198, g: 162, b: 78 }; // gold leaf accent
+
+    // ── Ink Wash tab: fine crisp line (formerly the gongbi look) ──────────
+    function drawInkLine(pt) {
+        const dx = Math.cos(pt.ang) * pt.len * 1.35;
+        const dy = Math.sin(pt.ang) * pt.len * 1.35;
+        p.stroke(pt.r * 0.7, pt.g * 0.7, pt.b * 0.7, Math.min(245, pt.a * 1.9));
+        p.strokeWeight(1.0);
+        p.line(pt.x - dx, pt.y - dy, pt.x + dx, pt.y + dy);
+    }
+
+    // ── Gongbi tab: brown line-art — needle fans + gold accents ───────────
+    function drawGongbiMark(pt) {
+        if (pt.leaf) {
+            // a small fan of fine needles in the needle direction
+            const c = pt.gold ? GONGBI_GOLD : GONGBI_INK;
+            p.stroke(c.r, c.g, c.b, Math.min(235, pt.a * 1.7));
+            p.strokeWeight(0.6);
+            const ll = pt.len * 2.0 + 2.5;
+            const spread = 0.42;
+            for (let k = -1; k <= 1; k++) {
+                const a2 = pt.ang + k * spread;
+                p.line(pt.x, pt.y, pt.x + Math.cos(a2) * ll, pt.y + Math.sin(a2) * ll);
+            }
+        } else {
+            // trunk / branches — crisp brown contour strokes
+            const dx = Math.cos(pt.ang) * pt.len * 1.3;
+            const dy = Math.sin(pt.ang) * pt.len * 1.3;
+            p.stroke(GONGBI_INK.r, GONGBI_INK.g, GONGBI_INK.b, Math.min(245, pt.a * 1.6));
+            p.strokeWeight(1.0);
+            p.line(pt.x - dx, pt.y - dy, pt.x + dx, pt.y + dy);
+        }
+    }
+
+    function drawMark(pt) {
+        if (renderStyle === 'gongbi') drawGongbiMark(pt);
+        else drawInkLine(pt);
+    }
+
+    function drawParticles() {
+        p.noFill();
+        p.strokeCap(p.ROUND);
+        for (const pt of parts) drawMark(pt);
+    }
+
+    // ── dissolve (tree → soot, top first) ─────────────────────────────────
+    function prepDissolve() {
+        dissolveProgress = 0;
+        for (const pt of parts) {
+            const normY = (pt.hy + 300) / 560; // 0 = top, 1 = base
+            pt.dDelay = normY * 0.16 + p.random(0, 0.08);
+            const angle = p.random(-0.5, 0.5);
+            const spd = p.random(0.8, 3.6);
+            pt.dvx = Math.sin(angle) * spd;
+            pt.dvy = -Math.abs(Math.cos(angle)) * spd * 1.65;
+            pt.da = pt.a;
+        }
+    }
+    function stepDissolve() {
+        dissolveProgress += 0.032;
+        p.noFill();
+        p.strokeCap(p.ROUND);
+        for (const pt of parts) {
+            if (dissolveProgress < pt.dDelay) {
+                drawMark(pt);
+            } else {
+                const lp = Math.min(1, (dissolveProgress - pt.dDelay) / 0.6);
+                pt.x += pt.dvx;
+                pt.y += pt.dvy;
+                pt.dvx *= 0.978;
+                pt.da = pt.a * (1 - lp * lp);
+                if (pt.da > 1) {
+                    // lifts off the paper and pales into rising ash — a simple fading line
+                    const gr = Math.min(185, pt.r + lp * 120);
+                    const gg = Math.min(188, pt.g + lp * 110);
+                    const gb = Math.min(190, pt.b + lp * 125);
+                    const dx = Math.cos(pt.ang) * pt.len * 0.9;
+                    const dy = Math.sin(pt.ang) * pt.len * 0.9;
+                    p.stroke(gr, gg, gb, pt.da);
+                    p.strokeWeight(1.0);
+                    p.line(pt.x - dx, pt.y - dy, pt.x + dx, pt.y + dy);
+                }
+            }
+        }
+    }
+
+    // ── labels ────────────────────────────────────────────────────────────
+    function buildLabels() {
+        const overlay = document.getElementById('labels-overlay');
+        overlay.innerHTML = '';
+        // cap radius by height so the bottom labels (+ their text) never clip
+        labelR = Math.min(Math.min(p.width, p.height) * 0.42, p.height * 0.5 - 78);
+        baseAngles = [];
+        labelEls = [];
+        STEPS.forEach((s, i) => {
+            // step 1 at bottom-left; placed so that advancing (後) turns the
+            // wheel CLOCKWISE to bring the next step up to the focus
+            baseAngles[i] = (Math.PI * 3 / 4) - (i / 9) * Math.PI * 2;
+            const div = document.createElement('div');
+            div.className = 'step-label';
+            div.id = `lbl-${i}`;
+            div.innerHTML = `<div class="lnum">0${i + 1}</div><div class="lzh">${s.zh}</div><div class="len">${s.en}</div>`;
+            div.addEventListener('click', () => openStep(i));
+            overlay.appendChild(div);
+            labelEls[i] = div;
+        });
+        layoutLabels();
+    }
+
+    // position every label on the wheel; detect which step is at the focus
+    function updateWheel() {
+        if (wheelMode && !dragging) {
+            const d = wheelTarget - wheelAngle;
+            if (Math.abs(d) > 1e-4) {
+                // farther moves rotate a little slower (gentler, less dizzying)
+                const distScale = p.constrain(p.map(wheelMoveDist, STEP_A, 4 * STEP_A, 1.0, 0.55), 0.55, 1.0);
+                // ease-out as it nears the target so it settles smoothly
+                const ease = p.constrain(Math.abs(d) / (1.6 * STEP_A), 0.3, 1.0);
+                const spd = WHEEL_SPEED * distScale * ease;
+                wheelAngle += Math.sign(d) * Math.min(Math.abs(d), spd);
+            }
+        }
+        layoutLabels();
+        if (wheelMode) {
+            let bestI = 0, bestD = Infinity;
+            for (let i = 0; i < 9; i++) {
+                const dd = Math.abs(normAng(baseAngles[i] + wheelAngle - FOCUS));
+                if (dd < bestD) { bestD = dd; bestI = i; }
+            }
+            if (window._onActive) window._onActive(bestI);
+        }
+    }
+
+    function layoutLabels() {
+        const t = tick * 0.007;
+        for (let i = 0; i < 9; i++) {
+            const el = labelEls[i];
+            if (!el) continue;
+            const ang = baseAngles[i] + (wheelMode ? wheelAngle : 0);
+            const lx = cx + Math.cos(ang) * labelR;
+            const ly = cy + Math.sin(ang) * labelR;
+            const floatY = wheelMode ? 0 : Math.sin(t + i * STEP_A) * 8;
+            el.style.left = lx + 'px';
+            el.style.top = ly + 'px';
+            el.style.transform = `translate(-50%, calc(-50% + ${floatY}px))`;
+        }
+    }
+
+    // rotation value that brings step i to the focus, nearest to current angle
+    function angleForStep(i) {
+        let target = FOCUS - baseAngles[i];
+        while (target - wheelAngle > Math.PI) target -= 2 * Math.PI;
+        while (target - wheelAngle < -Math.PI) target += 2 * Math.PI;
+        return target;
+    }
+
+    // ── drag-to-turn the wheel ────────────────────────────────────────────
+    p.mousePressed = function () {
+        if (!wheelMode) return;
+        const dx = p.mouseX - cx, dy = p.mouseY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < labelR * 0.45 || dist > labelR * 1.35) return; // only the rim
+        dragging = true;
+        lastPointerAng = Math.atan2(dy, dx);
+    };
+    p.mouseDragged = function () {
+        if (!dragging) return;
+        const a = Math.atan2(p.mouseY - cy, p.mouseX - cx);
+        wheelAngle += normAng(a - lastPointerAng);
+        lastPointerAng = a;
+    };
+    p.mouseReleased = function () {
+        if (!dragging) return;
+        dragging = false;
+        // snap to the nearest step (linear glide handled in updateWheel)
+        let bestI = 0, bestD = Infinity;
+        for (let i = 0; i < 9; i++) {
+            const dd = Math.abs(normAng(baseAngles[i] + wheelAngle - FOCUS));
+            if (dd < bestD) { bestD = dd; bestI = i; }
+        }
+        setWheelTarget(angleForStep(bestI));
+    };
+    function buildDots() {
+        const c = document.getElementById('sdots');
+        c.innerHTML = '';
+        STEPS.forEach((_, i) => {
+            const d = document.createElement('div');
+            d.className = 'dot' + (i === 0 ? ' active' : '');
+            d.id = `dot-${i}`;
+            c.appendChild(d);
+        });
+    }
+
+    // ── dims ──────────────────────────────────────────────────────────────
+    function updateDims() {
+        cx = p.width / 2;
+        cy = p.height / 2;
+        treeScale = Math.min(p.width * 1.05, p.height) / 1080;
+    }
+
+    // ── setup / draw ──────────────────────────────────────────────────────
+    p.setup = function () {
+        const canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+        canvas.parent('canvas-container');
+        p.colorMode(p.RGB, 255, 255, 255, 255);
+        p.randomSeed(7);
+        p.noiseSeed(7);
+        updateDims();
+        buildTree();
+        buildLabels();
+        buildDots();
+    };
+
+    p.draw = function () {
+        tick++;
+        p.background(233, 224, 203, 255); // 宣纸 paper ground
+        if (appState === 'idle') {
+            updateParticles();
+            drawParticles();
+            updateWheel();
+        } else if (appState === 'dissolving') {
+            stepDissolve();
+            updateWheel();
+            if (dissolveProgress >= 1.05) { appState = 'viewing'; showCenter(); }
+        } else { // viewing — tree is gone, content sits where it stood
+            updateWheel();
+        }
+    };
+
+    function restoreTree() {
+        p.randomSeed(7);
+        p.noiseSeed(7);
+        buildTree();
+        dissolveProgress = 0;
+        appState = 'idle';
+    }
+
+    p.windowResized = function () {
+        p.resizeCanvas(p.windowWidth, p.windowHeight);
+        updateDims();
+        for (const pt of parts) {
+            toScreen(pt);
+            if (appState === 'idle') { pt.x = pt.homeX; pt.y = pt.homeY; }
+        }
+        buildLabels();
+    };
+
+    window._prepDissolve = prepDissolve;
+    window._restoreTree = restoreTree;
+    window._enterWheel = (i) => { wheelMode = true; setWheelTarget(angleForStep(i)); };
+    window._wheelTo = (i) => { setWheelTarget(angleForStep(i)); };
+    window._wheelStep = (dir) => {
+        const ni = currentStep + dir;
+        if (ni < 0 || ni > 8) return;
+        setWheelTarget(angleForStep(ni));
+    };
+    window._exitWheel = () => { wheelMode = false; wheelAngle = 0; wheelTarget = 0; dragging = false; };
+    window._setStyle = (s) => { renderStyle = s; };
+};
+
+new p5(sketch);
+
+// ─── UI / State Logic ───────────────────────────────────────────────────────
+
+// The 9 steps live on a rotatable wheel. The step at the top (focus) is active
+// and its content shows in the center. Turn the wheel — drag the rim, click a
+// step, or use 前/後 — and it rotates linearly to the next step.
+function beginJourney(startStep = 0) { openStep(startStep); }
+
+function openStep(i) {
+    if (appState === 'dissolving') return;        // mid-transition, ignore
+    if (appState === 'idle') {
+        currentStep = i;
+        highlightLabel(i);
+        appState = 'dissolving';
+        if (window._prepDissolve) window._prepDissolve();
+        if (window._enterWheel) window._enterWheel(i);   // wheel turns step i to the top
+    } else {
+        if (window._wheelTo) window._wheelTo(i);          // already viewing → turn the wheel
+    }
+}
+
+// the sketch calls this every frame while the wheel turns; content tracks the
+// step currently at the focus so it updates exactly as the wheel lands.
+window._onActive = function (i) {
+    if (i === currentStep) return;
+    currentStep = i;
+    refreshStep();
+    highlightLabel(i);
+};
+
+// called by the sketch once the dissolve finishes
+function showCenter() {
+    refreshStep();
+    document.getElementById('linear-view').classList.add('active');
+    document.getElementById('return-btn').classList.add('active');
+}
+
+function refreshStep() {
+    const s = STEPS[currentStep];
+    document.getElementById('scount').textContent = CNUMS[currentStep];
+    document.getElementById('sbig').textContent = String(currentStep + 1).padStart(2, '0');
+    document.getElementById('szh').textContent = s.zh;
+    document.getElementById('sen').textContent = s.en;
+    document.getElementById('sdesc').textContent = s.desc;
+    document.getElementById('prev-btn').disabled = currentStep === 0;
+    document.getElementById('next-btn').disabled = currentStep === 8;
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentStep));
+}
+
+function navigateStep(dir) {
+    if (window._wheelStep) window._wheelStep(dir);        // turn one step, content follows
+}
+
+function highlightLabel(i) {
+    document.querySelectorAll('.step-label').forEach((el, idx) =>
+        el.classList.toggle('active', idx === i));
+}
+
+function setStyle(s) {
+    if (window._setStyle) window._setStyle(s);
+    document.querySelectorAll('.style-tab').forEach(b =>
+        b.classList.toggle('active', b.dataset.style === s));
+}
+
+function returnToTree() {
+    document.getElementById('linear-view').classList.remove('active');
+    document.getElementById('return-btn').classList.remove('active');
+    highlightLabel(-1);
+    if (window._exitWheel) window._exitWheel();
+    if (window._restoreTree) window._restoreTree();
+}
+</script>
+</body>
+</html>
